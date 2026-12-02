@@ -26,10 +26,22 @@ async function esperarCarga(page) {
 }
 
 async function clic(page, texto) {
-  const el = page.getByText(texto).first();
-  await el.waitFor({ state: 'visible', timeout: 60000 });
-  await el.click();
-  await esperarCarga(page);
+  // La página tiene textos repetidos ocultos: hacemos clic en el primero visible.
+  const todos = page.getByText(texto);
+  const limite = Date.now() + 60000;
+  while (Date.now() < limite) {
+    const n = await todos.count();
+    for (let i = 0; i < n; i++) {
+      const el = todos.nth(i);
+      if (await el.isVisible().catch(() => false)) {
+        await el.click();
+        await esperarCarga(page);
+        return;
+      }
+    }
+    await page.waitForTimeout(1000);
+  }
+  throw new Error(`No apareció visible: ${texto}`);
 }
 
 (async () => {
