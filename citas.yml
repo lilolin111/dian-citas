@@ -1,0 +1,35 @@
+name: Citas DIAN
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # cada 15 minutos (hora UTC, da igual para este uso)
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Enviar notificación de prueba al iPhone'
+        type: boolean
+        default: true
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - name: Revisar citas
+        run: node revisar.js
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PRUEBA: ${{ github.event.inputs.prueba }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captura
+          path: captura.png
+          if-no-files-found: ignore
+          retention-days: 3
