@@ -2,7 +2,7 @@ name: Citas DIAN
 
 on:
   schedule:
-    - cron: '*/15 * * * *'   # cada 15 minutos (hora UTC, da igual para este uso)
+    - cron: '7,22,37,52 * * * *'   # cada 15 min, en minutos poco congestionados
   workflow_dispatch:
     inputs:
       prueba:
@@ -13,7 +13,7 @@ on:
 jobs:
   revisar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
