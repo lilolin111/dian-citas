@@ -51,6 +51,18 @@ async function clic(page, texto) {
   }
 
   const browser = await chromium.launch();
+  const INTENTOS = 3;
+  for (let intento = 1; intento <= INTENTOS; intento++) {
+    const ok = await revisar(browser, intento, intento === INTENTOS);
+    if (ok) break;
+    console.log(`Intento ${intento} falló; reintentando en 30 s...`);
+    await new Promise((r) => setTimeout(r, 30000));
+  }
+  await browser.close();
+})();
+
+// Devuelve true si la revisión terminó (con o sin citas); false si conviene reintentar.
+async function revisar(browser, intento, ultimo) {
   const page = await browser.newPage({ locale: 'es-CO', viewport: { width: 1280, height: 900 } });
   const respuestas = [];
   let registrar = false;
@@ -61,6 +73,7 @@ async function clic(page, texto) {
   });
 
   try {
+    console.log(`Intento ${intento}`);
     await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await clic(page, 'Agendar cita');
     await clic(page, /Persona\s*Natural/i);
@@ -89,11 +102,13 @@ async function clic(page, texto) {
     } else {
       throw new Error('Resultado no reconocido: revisa captura.png (el sitio pudo cambiar).');
     }
+    return true;
   } catch (e) {
     await page.screenshot({ path: 'captura.png', fullPage: true }).catch(() => {});
-    console.error(e);
-    process.exitCode = 1;
+    console.error(e.message || e);
+    if (ultimo) process.exitCode = 1; // solo falla si los 3 intentos fallaron
+    return false;
   } finally {
-    await browser.close();
+    await page.close().catch(() => {});
   }
-})();
+}
